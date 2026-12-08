@@ -4,7 +4,7 @@ CLI для отслеживания изменений публичных веб
 
 ## Возможности
 - Явный allowlist через --allow-host.
-- Проверка robots.txt перед загрузкой страницы; при недоступности robots.txt проверка прекращается.
+- Проверка robots.txt перед загрузкой страницы; при сетевой ошибке или запрете проверка прекращается. HTTP 404 означает, что файл robots.txt отсутствует.
 - Интервал по умолчанию 5 минут, минимум 60 секунд для циклического режима.
 - SQLite хранит только URL, хеш и время проверки.
 - Необязательные Telegram-уведомления через переменные окружения.
@@ -37,7 +37,7 @@ A CLI tool for monitoring changes on public web pages. It uses an explicit host 
 
 ## Features
 - Explicit host allowlist via --allow-host.
-- Checks robots.txt before fetching; refuses to continue if robots.txt cannot be retrieved.
+- Checks robots.txt before fetching; refuses to continue if it is blocked or cannot be retrieved. HTTP 404 means the file is absent.
 - Five-minute default interval and a 60-second minimum in polling mode.
 - SQLite stores only the URL, content hash and check time.
 - Optional Telegram notifications via environment variables.
