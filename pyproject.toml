@@ -1,0 +1,9 @@
+[project]
+name = "page-change-watch"
+version = "0.1.0"
+description = "Respectful website change monitor"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
