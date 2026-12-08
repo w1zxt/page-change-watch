@@ -9,10 +9,27 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit, urlunsplit
 from urllib.robotparser import RobotFileParser
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 USER_AGENT = "PageChangeWatch/0.1 (+https://github.com/w1zxt/page-change-watch)"
 MAX_BYTES = 2 * 1024 * 1024
+
+
+class SameHostRedirectHandler(HTTPRedirectHandler):
+    """Allow redirects only when the hostname stays the same."""
+    def redirect_request(self, request, response, code, message, headers, new_url):
+        old_host = urlsplit(request.full_url).hostname
+        new_host = urlsplit(new_url).hostname
+        if not old_host or old_host.lower() != (new_host or "").lower():
+            raise HTTPError(request.full_url, code, "Cross-host redirect blocked", headers, response)
+        return super().redirect_request(request, response, code, message, headers, new_url)
+
+
+_SAFE_OPENER = build_opener(SameHostRedirectHandler())
+
+
+def safe_open(request: Request, timeout: int):
+    return _SAFE_OPENER.open(request, timeout=timeout)
 
 
 def allowed_url(url: str, allowed_hosts: list[str]) -> bool:
@@ -31,7 +48,7 @@ def robots_allows(url: str) -> bool:
     robots_url = urlunsplit((parsed.scheme, parsed.netloc, "/robots.txt", "", ""))
     request = Request(robots_url, headers={"User-Agent": USER_AGENT})
     try:
-        with urlopen(request, timeout=10) as response:
+        with safe_open(request, timeout=10) as response:
             robots_text = response.read(512_000).decode("utf-8", "replace")
     except HTTPError as exc:
         if exc.code == 404:
@@ -49,7 +66,7 @@ def fetch_page(url: str) -> bytes:
     if not robots_allows(url):
         raise PermissionError("robots.txt disallows this URL")
     request = Request(url, headers={"User-Agent": USER_AGENT})
-    with urlopen(request, timeout=15) as response:
+    with safe_open(request, timeout=15) as response:
         content = response.read(MAX_BYTES + 1)
     if len(content) > MAX_BYTES:
         raise ValueError("Page exceeds the 2 MiB response limit")
