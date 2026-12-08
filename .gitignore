@@ -1,0 +1,6 @@
+pagewatch.sqlite3
+*.sqlite3
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.venv/
